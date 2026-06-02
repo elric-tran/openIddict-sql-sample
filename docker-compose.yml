@@ -1,0 +1,64 @@
+services:
+  identity-server:
+    image: mcr.microsoft.com/dotnet/sdk:8.0
+    working_dir: /workspace
+    environment:
+      # Docker/Linux containers cannot use Windows Integrated Security/Kerberos without domain setup.
+      # Use SQL authentication for the external SQL Server reachable from Docker via host.docker.internal.
+      ConnectionStrings__DefaultConnection: "Data Source=host.docker.internal;Initial Catalog=IdentityServerDb;User Id=sa;Password=dG3!4rnCm4Z3;Persist Security Info=False;Pooling=False;MultipleActiveResultSets=False;Encrypt=True;TrustServerCertificate=True;"
+    volumes:
+      - ./:/workspace
+    command: sh ./scripts/run-identityserver-migrations.sh --run-app
+    ports:
+      - "5000:5000"
+  resource-a-api:
+    image: mcr.microsoft.com/dotnet/sdk:8.0
+    working_dir: /workspace
+    environment:
+      IdentityServer__BaseUrl: "http://identity-server:5000"
+      ResourceB__BaseUrl: "http://resource-b-api:5002"
+    volumes:
+      - ./:/workspace
+    command: dotnet run --project src/ResourceA.Api/ResourceA.Api.csproj --urls http://0.0.0.0:5001
+    ports:
+      - "5001:5001"
+    depends_on:
+      - identity-server
+      - resource-b-api
+  resource-b-api:
+    image: mcr.microsoft.com/dotnet/sdk:8.0
+    working_dir: /workspace
+    environment:
+      IdentityServer__BaseUrl: "http://identity-server:5000"
+    volumes:
+      - ./:/workspace
+    command: dotnet run --project src/ResourceB.Api/ResourceB.Api.csproj --urls http://0.0.0.0:5002
+    ports:
+      - "5002:5002"
+    depends_on:
+      - identity-server
+  resource-a-spa:
+    image: node:20-alpine
+    working_dir: /workspace/src/ResourceA.Spa
+    volumes:
+      - ./:/workspace
+    command: sh -c "corepack enable && pnpm install && pnpm dev --host 0.0.0.0 --port 5173"
+    ports:
+      - "5173:5173"
+  resource-b-spa:
+    image: node:20-alpine
+    working_dir: /workspace/src/ResourceB.Spa
+    volumes:
+      - ./:/workspace
+    command: sh -c "corepack enable && pnpm install && pnpm dev --host 0.0.0.0 --port 5174"
+    ports:
+      - "5174:5174"
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+  reverse-proxy:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+

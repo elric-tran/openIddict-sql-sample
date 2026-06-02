@@ -1,0 +1,35 @@
+## Build outputs (Binaries and object files)
+[Bb]in/
+[Oo]bj/
+[Xx]64/
+[Xx]86/
+🔬/
+AppPackages/
+BundleArtifacts/
+
+## Visual Studio cache, logs, and temporary files
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+## JetBrains Rider / VS Code folders
+.idea/
+.vscode/
+*.sln.iml
+
+## CoreCLR and crash dumps
+*.dump
+*.dmp
+
+## NuGet Packages
+*.nuget.props
+*.nuget.targets
+packages/
+
+## Publish output (uncomment if you want to avoid tracking local deployment folders)
+# publish/
+# out/
+
+*plan.md
